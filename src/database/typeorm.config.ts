@@ -1,4 +1,5 @@
 import { TypeOrmModuleOptions } from '@nestjs/typeorm';
+import { ConfigService } from '@nestjs/config';
 
 import { CartEntity } from '../cart/entities/cart.entity';
 import { CartItemEntity } from '../cart/entities/cart-item.entity';
@@ -12,19 +13,21 @@ function toNumber(value: string | undefined, fallback: number): number {
   return Number.isNaN(parsed) ? fallback : parsed;
 }
 
-export const typeOrmConfig: TypeOrmModuleOptions = {
+export const getTypeOrmConfig = (
+  configService: ConfigService,
+): TypeOrmModuleOptions => ({
   type: 'postgres',
-  host: process.env.DB_HOST || 'localhost',
-  port: toNumber(process.env.DB_PORT, 5432),
-  username: process.env.DB_USERNAME || 'postgres',
-  password: process.env.DB_PASSWORD || 'postgres',
-  database: process.env.DB_NAME || 'cart',
+  host: configService.get<string>('DB_HOST', 'localhost'),
+  port: toNumber(configService.get<string>('DB_PORT'), 5432),
+  username: configService.get<string>('DB_USERNAME', 'postgres'),
+  password: configService.get<string>('DB_PASSWORD', 'postgres'),
+  database: configService.get<string>('DB_NAME', 'cart'),
   entities: [CartEntity, CartItemEntity],
-  synchronize: process.env.DB_SYNC === 'true',
+  synchronize: configService.get<string>('DB_SYNC') === 'true',
   ssl:
-    process.env.DB_SSL === 'true'
+    configService.get<string>('DB_SSL') === 'true'
       ? {
           rejectUnauthorized: false,
         }
       : false,
-};
+});
